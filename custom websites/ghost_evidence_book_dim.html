@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ghost Evidence Book</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ── Dark theme (default) ── */
+  :root,
+  [data-theme="dark"] {
+    --background-primary: #111110;
+    --surface: #1a1a18;
+    --border: #2e2e2b;
+    --border-soft: #242422;
+    --text: #e8e6e1;
+    --text-secondary: #8a8880;
+    --text-muted: #55534e;
+    --accent: #e8e6e1;
+    --active-evidence: #e8e6e1;
+    --eliminated: #3a3a37;
+    --possible-dot: #7ec47e;
+    --impossible-dot: #2e2e2b;
+    --evidence-active-bg: #e8e6e1;
+    --evidence-active-text: #111110;
+    --evidence-inactive-bg: #1a1a18;
+    --evidence-inactive-text: #8a8880;
+    --evidence-hover: #232320;
+    --ruled-out: #4a4a45;
+    --success: #7ec47e;
+    --success-dim: #2a3a2a;
+    --ruled-out-btn-bg: #2e1a1a;
+    --ruled-out-btn-border: #8b3a3a;
+    --ruled-out-btn-text: #e07070;
+    --ruled-out-tag-bg: #2e1a1a;
+    --ruled-out-tag-border: #7a3333;
+    --ruled-out-tag-text: #c06060;
+  }
+
+  /* ── Light theme ── */
+  [data-theme="light"] {
+    --background-primary: #f5f4f0;
+    --surface: #ffffff;
+    --border: #d4d2cc;
+    --border-soft: #e2e0da;
+    --text: #1a1916;
+    --text-secondary: #6b6860;
+    --text-muted: #9e9b94;
+    --accent: #1a1916;
+    --active-evidence: #1a1916;
+    --eliminated: #c8c6c0;
+    --possible-dot: #4a9a4a;
+    --impossible-dot: #d4d2cc;
+    --evidence-active-bg: #1a1916;
+    --evidence-active-text: #f5f4f0;
+    --evidence-inactive-bg: #ffffff;
+    --evidence-inactive-text: #6b6860;
+    --evidence-hover: #eeede9;
+    --ruled-out: #b8b6b0;
+    --success: #4a9a4a;
+    --success-dim: #e8f5e8;
+    --ruled-out-btn-bg: #fdf0f0;
+    --ruled-out-btn-border: #e09090;
+    --ruled-out-btn-text: #c04040;
+    --ruled-out-tag-bg: #fdf0f0;
+    --ruled-out-tag-border: #d08080;
+    --ruled-out-tag-text: #b03030;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--background-primary);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  .page {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1.5px solid var(--border);
+  }
+
+  .title-block h1 {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.15rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .title-block p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.02em;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .reset-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 0.4rem 0.8rem;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: all 0.15s;
+    border-radius: 3px;
+  }
+
+  .reset-btn:hover {
+    color: var(--text);
+    border-color: var(--text);
+  }
+
+  /* ── Theme toggle button ── */
+  .theme-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 0.4rem 0.7rem;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.15s;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    user-select: none;
+  }
+
+  .theme-btn:hover {
+    color: var(--text);
+    border-color: var(--text);
+  }
+
+  .theme-btn .theme-icon {
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  /* Evidence toggles */
+  .evidence-section {
+    margin-bottom: 2rem;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .section-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+    opacity: 0.7;
+    letter-spacing: 0.02em;
+  }
+
+  .section-hint .hint-confirmed {
+    color: var(--evidence-active-bg);
+    opacity: 0.9;
+  }
+
+  .section-hint .hint-ruled {
+    color: var(--ruled-out-btn-text);
+    opacity: 0.9;
+  }
+
+  .evidence-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .evidence-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 3px;
+    border: 1.5px solid var(--border);
+    background: var(--evidence-inactive-bg);
+    color: var(--evidence-inactive-text);
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: all 0.2s ease;
+    user-select: none;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .evidence-btn:hover:not(.confirmed):not(.ruled-out-btn) {
+    background: var(--evidence-hover);
+    border-color: var(--text-secondary);
+    color: var(--text);
+    transform: translateY(-1px);
+  }
+
+  .evidence-btn.confirmed {
+    background: var(--evidence-active-bg);
+    color: var(--evidence-active-text);
+    border-color: var(--evidence-active-bg);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+
+  .evidence-btn.ruled-out-btn {
+    background: var(--ruled-out-btn-bg);
+    color: var(--ruled-out-btn-text);
+    border-color: var(--ruled-out-btn-border);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(139, 58, 58, 0.15);
+    text-decoration: line-through;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1.25rem;
+    padding: 0.7rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    transition: all 0.3s ease;
+  }
+
+  .stats-bar.solved {
+    border-color: var(--success);
+    background: var(--success-dim);
+    animation: pulse-success 2s ease-in-out;
+  }
+
+  @keyframes pulse-success {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(126, 196, 126, 0); }
+    50% { box-shadow: 0 0 20px rgba(126, 196, 126, 0.3); }
+  }
+
+  .stat {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    transition: color 0.3s ease;
+  }
+
+  .stat span {
+    font-weight: 500;
+    color: var(--text);
+    transition: all 0.3s ease;
+  }
+
+  .stats-bar.solved .stat span {
+    color: var(--success);
+  }
+
+  .stat-divider {
+    width: 1px;
+    height: 14px;
+    background: var(--border);
+  }
+
+  /* Ghost list */
+  .ghost-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .ghost-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity: 1;
+    transform: scale(1);
+    filter: grayscale(0);
+  }
+
+  .ghost-row.eliminated {
+    opacity: 0.25;
+    border-color: var(--border-soft);
+    background: var(--background-primary);
+    filter: grayscale(0.6);
+    transform: scale(0.98);
+  }
+
+  .ghost-row:hover:not(.eliminated) {
+    border-color: var(--text-muted);
+    transform: translateX(4px);
+  }
+
+  .ghost-row.eliminated:hover {
+    opacity: 0.4;
+    transform: scale(1);
+    filter: grayscale(0.4);
+  }
+
+  .ghost-name {
+    font-size: 0.88rem;
+    font-weight: 500;
+    padding: 0.7rem 1rem;
+    min-width: 130px;
+    border-right: 1px solid var(--border-soft);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.3s ease;
+  }
+
+  .ghost-row.eliminated .ghost-name {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+
+  .evidence-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding: 0.55rem 0.8rem;
+    flex: 1;
+  }
+
+  .etag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+    background: var(--background-primary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .etag.confirmed {
+    background: var(--active-evidence);
+    color: var(--evidence-active-text);
+    border-color: var(--active-evidence);
+  }
+
+  .etag.has-ruled-out {
+    background: var(--ruled-out-tag-bg);
+    color: var(--ruled-out-tag-text);
+    border-color: var(--ruled-out-tag-border);
+    text-decoration: line-through;
+  }
+
+  .no-results {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 2.5rem 1rem;
+    border: 1.5px dashed var(--border);
+    border-radius: 4px;
+    letter-spacing: 0.03em;
+    animation: fade-in 0.3s ease;
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .icon {
+    min-width: 16px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Ghost intel cards */
+  .ghost-intel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+  }
+
+  .intel-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    padding: 0.85rem 1rem;
+    transition: border-color 0.2s ease;
+  }
+
+  .intel-card:hover {
+    border-color: var(--text-muted);
+  }
+
+  .intel-name {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+  }
+
+  .intel-desc {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    line-height: 1.65;
+    letter-spacing: 0.01em;
+  }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab-btn {
+    font-family: 'DM Mono', monospace;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    transition: color 0.15s ease;
+  }
+
+  .tab-btn.active {
+    color: var(--text);
+    border-bottom: 2px solid var(--text);
+  }
+
+  /* Mobile */
+  @media (max-width: 600px) {
+    body { padding: 1rem 0.75rem 2rem; }
+    header { flex-direction: column; gap: 1rem; align-items: flex-start; }
+    .ghost-row { flex-direction: column; align-items: stretch; }
+    .ghost-name { border-right: none; border-bottom: 1px solid var(--border-soft); min-width: auto; }
+    .evidence-tags { padding: 0.5rem; }
+    .evidence-btn { font-size: 0.7rem; padding: 0.4rem 0.6rem; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="title-block">
+      <h1>Ghost Evidence Book</h1>
+      <p>Select confirmed evidence to narrow suspects</p>
+    </div>
+    <div class="header-actions">
+      <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">
+        <span class="theme-icon" id="theme-icon">☀️</span>
+        <span id="theme-label">Light</span>
+      </button>
+      <button class="reset-btn" onclick="resetEvidence()">Clear all</button>
+    </div>
+  </header>
+
+  <!-- tabs -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="openTab('evidence-tab', event)">Evidence</button>
+    <button class="tab-btn" onclick="openTab('ghosts-tab', event)">Ghosts & Behavior</button>
+  </div>
+
+  <div id="evidence-tab" class="tab-content">
+    <div class="evidence-section">
+      <div class="section-label">Evidence</div>
+      <div class="section-hint">
+        Click once → <span class="hint-confirmed">confirmed</span> &nbsp;·&nbsp;
+        Click again → <span class="hint-ruled">ruled out</span> &nbsp;·&nbsp;
+        Click again → unselected
+      </div>
+      <div class="evidence-grid" id="evidence-grid"></div>
+    </div>
+
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat" id="stat-possible">Possible: <span>14</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat" id="stat-active">Confirmed: <span>0</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat" id="stat-ruled">Ruled out: <span>0</span></div>
+    </div>
+
+    <div class="ghost-list" id="ghost-list"></div>
+  </div>
+
+  <div id="ghosts-tab" class="tab-content" style="display:none;">
+    <div class="section-label">Ghost Intelligence</div>
+    <div class="ghost-intel-list">
+      <div class="intel-card"><div class="intel-name">Banshee</div><p class="intel-desc">An aggressive ghost known for its singing. The Banshee fixates on a single target and pursues that person relentlessly during hunts, largely ignoring everyone else. Once it has chosen its victim it is extremely persistent, making it one of the more dangerous ghosts for a solo investigator to face.</p></div>
+      <div class="intel-card"><div class="intel-name">Deogen</div><p class="intel-desc">The Deogen can see all players through walls at all times — there is simply nowhere to hide from it. However, it slows dramatically as it closes in on its target, so keeping on the move and staying ahead of it is the only real strategy. Do not count on lockers or hiding spots to save you.</p></div>
+      <div class="intel-card"><div class="intel-name">Demon</div><p class="intel-desc">The most aggressive ghost by far. The Demon hunts more frequently and at higher sanity thresholds than any other type, making early hunts a real threat. Notably, it is weakened for longer than usual by Smudge Sticks during hunts, so keeping them on hand is strongly recommended.</p></div>
+      <div class="intel-card"><div class="intel-name">Ghoul</div><p class="intel-desc">An aggressive ghost, but one held back by its rudimentary senses — it cannot track players once they move out of its line of sight. This makes hiding a reliable escape option. However, it is completely immune to Smudge Sticks, so do not rely on them to stop its hunts.</p></div>
+      <div class="intel-card"><div class="intel-name">Jinn</div><p class="intel-desc">The Jinn increases its speed significantly to close the distance between itself and a target, but slows down noticeably once it gets close. This push-and-pull movement pattern makes it somewhat predictable — if you can stay just ahead of it, it will struggle to catch up once it slows near you.</p></div>
+      <div class="intel-card"><div class="intel-name">Mare</div><p class="intel-desc">The Mare does everything it can to extinguish light sources and will only initiate hunts in the dark. In lit areas it is noticeably restrained, but darkness brings out its true aggression. Keeping lights on is your best defense — a lit room significantly limits what the Mare is willing to do.</p></div>
+      <div class="intel-card"><div class="intel-name">Oni</div><p class="intel-desc">The most active ghost type. The Oni interacts with the environment constantly and remains visible for longer durations during hunts than other ghosts, making it easier to spot but harder to avoid. Its high activity level also means it generates a lot of evidence quickly.</p></div>
+      <div class="intel-card"><div class="intel-name">Phantom</div><p class="intel-desc">The Phantom prefers appearance events and is most often seen as a shadowy figure rather than a clear manifestation. Taking a photo of it will cause it to disappear temporarily. During hunts it fades in and out more aggressively than other ghosts, making it difficult to track visually.</p></div>
+      <div class="intel-card"><div class="intel-name">Poltergeist</div><p class="intel-desc">The Poltergeist interacts with objects far more frequently than other ghosts and can move them at much higher speeds. In a cluttered room this becomes especially chaotic and draining on sanity. It is less of a threat in sparse environments with few objects to throw around.</p></div>
+      <div class="intel-card"><div class="intel-name">Revenant</div><p class="intel-desc">A slow ghost under normal circumstances, the Revenant speeds up dramatically the moment it detects a player to chase. Once it locks onto someone it becomes one of the fastest ghosts in the game, and outrunning it is nearly impossible. Hiding silently is far safer than trying to flee.</p></div>
+      <div class="intel-card"><div class="intel-name">Shade</div><p class="intel-desc">The Shade actively avoids people and is noticeably less active as a result, making evidence hard to gather. Its hunt behavior is unpredictable despite its shy nature — do not assume low activity means low danger. It tends to be more willing to act when players are isolated or separated from the group.</p></div>
+      <div class="intel-card"><div class="intel-name">Thaye</div><p class="intel-desc">Initially one of the most aggressive ghosts — fast, active, and quick to hunt. However, the Thaye loses speed and activity significantly over time the longer players remain near it. Early in an investigation it is at its most dangerous, so working quickly or waiting it out are both valid strategies.</p></div>
+      <div class="intel-card"><div class="intel-name">Wraith</div><p class="intel-desc">An aggressive ghost known for stalking players. The Wraith is unusual in that it cannot leave footprints in Salt Piles, which is one of its most reliable identifiers. Despite its aggression and tendency to follow players around, salt remains a useful tool for confirming or ruling it out early.</p></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const ICONS = {
+  'D.O.T.S': '<span class="icon">B,</span>',
+  'EMF Level 5': '<span class="icon">X,</span>',
+  'Freezing Temps': '<span class="icon">Y,</span>',
+  'Ghost Writing': '<span class="icon">A,</span>',
+  'Ghost Orbs': '<span class="icon">LB,</span>',
+  'Spirit Box': '<span class="icon">LT,</span>',
+  'Fingerprints': '<span class="icon">RB,</span>'
+};
+
+const EVIDENCE = [
+  'D.O.T.S', 'EMF Level 5', 'Freezing Temps',
+  'Ghost Writing', 'Ghost Orbs', 'Spirit Box', 'Fingerprints'
+];
+
+const GHOSTS = [
+  { name: 'Banshee',     evidence: ['D.O.T.S', 'Fingerprints', 'Ghost Orbs'] },
+  { name: 'Deogen',      evidence: ['D.O.T.S', 'Ghost Writing', 'Spirit Box'] },
+  { name: 'Demon',       evidence: ['Fingerprints', 'Freezing Temps', 'Ghost Writing'] },
+  { name: 'Ghoul',       evidence: ['EMF Level 5', 'Fingerprints', 'Ghost Orbs'] },
+  { name: 'Jinn',        evidence: ['EMF Level 5', 'Fingerprints', 'Freezing Temps'] },
+  { name: 'Mare',        evidence: ['D.O.T.S', 'Ghost Orbs', 'Ghost Writing'] },
+  { name: 'Oni',         evidence: ['D.O.T.S', 'EMF Level 5', 'Freezing Temps'] },
+  { name: 'Phantom',     evidence: ['D.O.T.S', 'Fingerprints', 'Spirit Box'] },
+  { name: 'Poltergeist', evidence: ['Fingerprints', 'Ghost Writing', 'Spirit Box'] },
+  { name: 'Revenant',    evidence: ['Freezing Temps', 'Ghost Orbs', 'Ghost Writing'] },
+  { name: 'Shade',       evidence: ['EMF Level 5', 'Freezing Temps', 'Ghost Writing'] },
+  { name: 'Thaye',       evidence: ['EMF Level 5', 'Ghost Orbs', 'Spirit Box'] },
+  { name: 'Wraith',      evidence: ['D.O.T.S', 'EMF Level 5', 'Spirit Box'] },
+];
+
+// ── Theme ──
+function getStoredTheme() {
+  try { return localStorage.getItem('ghost-theme') || 'dark'; } catch { return 'dark'; }
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const icon  = document.getElementById('theme-icon');
+  const label = document.getElementById('theme-label');
+  if (theme === 'light') {
+    icon.textContent  = '🌙';
+    label.textContent = 'Dark';
+  } else {
+    icon.textContent  = '☀️';
+    label.textContent = 'Light';
+  }
+  try { localStorage.setItem('ghost-theme', theme); } catch {}
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+// Apply stored theme on load
+applyTheme(getStoredTheme());
+
+// ── Evidence state ──
+const evidenceState = {};
+EVIDENCE.forEach(e => evidenceState[e] = 'none');
+
+function cycleEvidence(e) {
+  const states = ['none', 'confirmed', 'ruled-out'];
+  const current = evidenceState[e];
+  evidenceState[e] = states[(states.indexOf(current) + 1) % states.length];
+  render();
+}
+
+function resetEvidence() {
+  EVIDENCE.forEach(e => evidenceState[e] = 'none');
+  render();
+}
+
+function buildEvidenceGrid() {
+  const grid = document.getElementById('evidence-grid');
+  grid.innerHTML = '';
+  EVIDENCE.forEach(e => {
+    const state = evidenceState[e];
+    let cls = 'evidence-btn';
+    if (state === 'confirmed') cls += ' confirmed';
+    if (state === 'ruled-out') cls += ' ruled-out-btn';
+    const btn = document.createElement('button');
+    btn.className = cls;
+    btn.innerHTML = (ICONS[e] || '') + '<span>' + e + '</span>';
+    btn.onclick = () => cycleEvidence(e);
+    grid.appendChild(btn);
+  });
+}
+
+function isPossible(ghost) {
+  for (const e of EVIDENCE) {
+    const state = evidenceState[e];
+    if (state === 'confirmed' && !ghost.evidence.includes(e)) return false;
+    if (state === 'ruled-out' && ghost.evidence.includes(e)) return false;
+  }
+  return true;
+}
+
+function render() {
+  buildEvidenceGrid();
+
+  const list     = document.getElementById('ghost-list');
+  const statsBar = document.getElementById('stats-bar');
+  list.innerHTML = '';
+
+  const confirmedCount = EVIDENCE.filter(e => evidenceState[e] === 'confirmed').length;
+  const ruledOutCount  = EVIDENCE.filter(e => evidenceState[e] === 'ruled-out').length;
+  let possibleCount = 0;
+
+  GHOSTS.forEach(ghost => {
+    const possible = isPossible(ghost);
+    if (possible) possibleCount++;
+
+    const row = document.createElement('div');
+    row.className = 'ghost-row' + (!possible ? ' eliminated' : '');
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'ghost-name';
+    nameEl.textContent = ghost.name;
+
+    const tagsEl = document.createElement('div');
+    tagsEl.className = 'evidence-tags';
+
+    ghost.evidence.forEach(ev => {
+      const state = evidenceState[ev];
+      const tag = document.createElement('span');
+      let tagClass = 'etag';
+      if (state === 'confirmed') tagClass += ' confirmed';
+      if (state === 'ruled-out') tagClass += ' has-ruled-out';
+      tag.className = tagClass;
+      tag.innerHTML = '<span>' + ev + '</span>';
+      tagsEl.appendChild(tag);
+    });
+
+    row.appendChild(nameEl);
+    row.appendChild(tagsEl);
+    list.appendChild(row);
+  });
+
+  if (possibleCount === 0) {
+    list.innerHTML = '';
+    const msg = document.createElement('div');
+    msg.className = 'no-results';
+    msg.textContent = 'No ghosts match this combination of evidence.';
+    list.appendChild(msg);
+    statsBar.classList.remove('solved');
+  } else if (possibleCount === 1) {
+    statsBar.classList.add('solved');
+  } else {
+    statsBar.classList.remove('solved');
+  }
+
+  document.getElementById('stat-possible').innerHTML = `Possible: <span>${possibleCount}</span>`;
+  document.getElementById('stat-active').innerHTML   = `Confirmed: <span>${confirmedCount}</span>`;
+  document.getElementById('stat-ruled').innerHTML    = `Ruled out: <span>${ruledOutCount}</span>`;
+}
+
+function openTab(tabId, event) {
+  document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).style.display = 'block';
+  event.currentTarget.classList.add('active');
+}
+
+render();
+</script>
+</body>
+</html>
