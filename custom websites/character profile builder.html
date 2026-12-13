@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Character Profile Builder</title>
+    <!-- Load Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        lavender: {
+                            bg: '#231d33',
+                            card: '#2d2642',
+                            input: '#1c1729',
+                            border: '#443a63',
+                            borderFocus: '#9d84e8',
+                            text: '#f3effa',
+                            muted: '#c8bfe0',
+                            accent: '#8b6ee0',
+                            accentHover: '#9d84e8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-lavender-bg text-lavender-text font-sans antialiased min-h-screen py-8 px-4 sm:py-12 sm:px-6 selection:bg-lavender-accent selection:text-white">
+
+    <!-- Main Centered Container -->
+    <main class="max-w-2xl mx-auto space-y-8">
+        
+        <!-- Optional Subtle Page Header -->
+        <header class="text-center space-y-2 pb-2">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-lavender-text">
+                Character Profile
+            </h1>
+            <p class="text-sm sm:text-base text-lavender-muted">
+                Upload a reference photo and fill in the details below to copy your formatted summary.
+            </p>
+        </header>
+
+        <!-- 1. Photo Section -->
+        <section class="bg-lavender-card border border-lavender-border rounded-2xl p-5 sm:p-7 shadow-lg transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg sm:text-xl font-semibold text-lavender-text tracking-tight">
+                    Photo
+                </h2>
+                <!-- Action buttons shown only when an image is loaded -->
+                <div id="photo-actions" class="hidden flex items-center gap-2">
+                    <button 
+                        type="button" 
+                        id="replace-photo-btn"
+                        class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg bg-lavender-input hover:bg-lavender-border text-lavender-text border border-lavender-border transition-colors focus:outline-none focus:ring-2 focus:ring-lavender-borderFocus"
+                    >
+                        Replace
+                    </button>
+                    <button 
+                        type="button" 
+                        id="remove-photo-btn"
+                        class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-800/60 transition-colors focus:outline-none focus:ring-2 focus:ring-rose-400"
+                    >
+                        Remove
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hidden File Input -->
+            <input 
+                type="file" 
+                id="photo-input" 
+                accept="image/*" 
+                class="hidden" 
+                aria-label="Upload photo"
+            >
+
+            <!-- Dropzone / Upload Trigger -->
+            <div 
+                id="dropzone" 
+                role="button" 
+                tabindex="0"
+                aria-label="Click or drag and drop to upload a photo"
+                class="group relative flex flex-col items-center justify-center w-full min-h-[200px] sm:min-h-[230px] rounded-xl border-2 border-dashed border-lavender-border bg-lavender-input/70 hover:bg-lavender-input hover:border-lavender-borderFocus transition-all cursor-pointer p-6 text-center focus:outline-none focus:ring-2 focus:ring-lavender-borderFocus"
+            >
+                <div class="p-3.5 rounded-full bg-lavender-card border border-lavender-border text-lavender-accent group-hover:scale-105 transition-transform mb-3">
+                    <!-- Upload Cloud / Image SVG Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <p class="text-sm sm:text-base font-medium text-lavender-text">
+                    Click to upload an image <span class="hidden sm:inline text-lavender-muted font-normal">or drag and drop</span>
+                </p>
+                <p class="text-xs text-lavender-muted mt-1.5">
+                    PNG, JPG, GIF, or WebP from your device
+                </p>
+            </div>
+
+            <!-- Image Preview Container (Hidden by default) -->
+            <div id="preview-container" class="hidden relative w-full rounded-xl overflow-hidden bg-lavender-input border border-lavender-border flex items-center justify-center p-2">
+                <img 
+                    id="photo-preview" 
+                    src="" 
+                    alt="Uploaded character preview" 
+                    class="max-h-[420px] w-auto max-w-full rounded-lg object-contain shadow-md"
+                >
+            </div>
+
+            <!-- Subtle error message for invalid file types -->
+            <p id="photo-error" class="hidden text-xs text-rose-300 mt-2.5" role="alert"></p>
+        </section>
+
+        <!-- 2. Appearance Section -->
+        <section class="bg-lavender-card border border-lavender-border rounded-2xl p-5 sm:p-7 shadow-lg">
+            <div class="flex items-baseline justify-between mb-3">
+                <label for="appearance-input" class="text-lg sm:text-xl font-semibold text-lavender-text tracking-tight">
+                    Appearance
+                </label>
+                <span id="appearance-counter" class="text-xs sm:text-sm font-medium text-lavender-muted tabular-nums" aria-live="polite">
+                    0/500
+                </span>
+            </div>
+            <textarea 
+                id="appearance-input" 
+                rows="5" 
+                maxlength="500"
+                placeholder="Describe physical traits, clothing, style, posture, or distinguishing features..."
+                class="w-full rounded-xl bg-lavender-input border border-lavender-border px-4 py-3 text-sm sm:text-base text-lavender-text placeholder-lavender-muted/50 leading-relaxed focus:outline-none focus:border-lavender-borderFocus focus:ring-2 focus:ring-lavender-borderFocus/40 transition-all resize-y"
+            ></textarea>
+        </section>
+
+        <!-- 3. Personality Section -->
+        <section class="bg-lavender-card border border-lavender-border rounded-2xl p-5 sm:p-7 shadow-lg">
+            <div class="flex items-baseline justify-between mb-3">
+                <label for="personality-input" class="text-lg sm:text-xl font-semibold text-lavender-text tracking-tight">
+                    Personality
+                </label>
+                <span id="personality-counter" class="text-xs sm:text-sm font-medium text-lavender-muted tabular-nums" aria-live="polite">
+                    0/500
+                </span>
+            </div>
+            <textarea 
+                id="personality-input" 
+                rows="5" 
+                maxlength="500"
+                placeholder="Describe temperament, habits, strengths, flaws, motivations, or demeanor..."
+                class="w-full rounded-xl bg-lavender-input border border-lavender-border px-4 py-3 text-sm sm:text-base text-lavender-text placeholder-lavender-muted/50 leading-relaxed focus:outline-none focus:border-lavender-borderFocus focus:ring-2 focus:ring-lavender-borderFocus/40 transition-all resize-y"
+            ></textarea>
+        </section>
+
+        <!-- 4. Other Information Section -->
+        <section class="bg-lavender-card border border-lavender-border rounded-2xl p-5 sm:p-7 shadow-lg">
+            <div class="flex items-baseline justify-between mb-3">
+                <label for="other-input" class="text-lg sm:text-xl font-semibold text-lavender-text tracking-tight">
+                    Other Information
+                </label>
+                <span id="other-counter" class="text-xs sm:text-sm font-medium text-lavender-muted tabular-nums" aria-live="polite">
+                    0/500
+                </span>
+            </div>
+            <textarea 
+                id="other-input" 
+                rows="5" 
+                maxlength="500"
+                placeholder="Add background notes, skills, trivia, relationships, or extra context..."
+                class="w-full rounded-xl bg-lavender-input border border-lavender-border px-4 py-3 text-sm sm:text-base text-lavender-text placeholder-lavender-muted/50 leading-relaxed focus:outline-none focus:border-lavender-borderFocus focus:ring-2 focus:ring-lavender-borderFocus/40 transition-all resize-y"
+            ></textarea>
+        </section>
+
+        <!-- Combined Copy Feature -->
+        <div class="pt-1 pb-6 flex flex-col items-center justify-center space-y-3">
+            <button 
+                type="button" 
+                id="copy-all-btn"
+                class="w-full sm:w-auto min-w-[210px] inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-lavender-accent hover:bg-lavender-accentHover active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-black/25 transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-lavender-bg focus:ring-lavender-borderFocus cursor-pointer"
+            >
+                <!-- Clipboard Copy SVG Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Copy All</span>
+            </button>
+
+            <!-- Gentle Confirmation Message -->
+            <div 
+                id="copy-feedback" 
+                role="status" 
+                aria-live="polite"
+                class="h-6 flex items-center justify-center opacity-0 transition-opacity duration-300 pointer-events-none"
+            >
+                <span class="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-300 bg-emerald-950/70 border border-emerald-700/50 px-3.5 py-1 rounded-full">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span id="copy-feedback-text">Copied to clipboard!</span>
+                </span>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const MAX_CHARS = 500;
+
+            // --- 1. Photo Upload & Preview Logic ---
+            const photoInput = document.getElementById('photo-input');
+            const dropzone = document.getElementById('dropzone');
+            const previewContainer = document.getElementById('preview-container');
+            const photoPreview = document.getElementById('photo-preview');
+            const photoActions = document.getElementById('photo-actions');
+            const replacePhotoBtn = document.getElementById('replace-photo-btn');
+            const removePhotoBtn = document.getElementById('remove-photo-btn');
+            const photoError = document.getElementById('photo-error');
+
+            function handleImageFile(file) {
+                photoError.classList.add('hidden');
+                if (!file) return;
+
+                // Validate that the selected file is an image
+                if (!file.type.startsWith('image/')) {
+                    photoError.textContent = 'Please select a valid image file (PNG, JPG, GIF, WebP, etc.).';
+                    photoError.classList.remove('hidden');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    photoPreview.src = event.target.result;
+                    dropzone.classList.add('hidden');
+                    previewContainer.classList.remove('hidden');
+                    photoActions.classList.remove('hidden');
+                };
+                reader.onerror = () => {
+                    photoError.textContent = 'Unable to read that image file. Please try another.';
+                    photoError.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+
+            // Trigger file picker on dropzone click or keyboard Enter/Space
+            dropzone.addEventListener('click', () => photoInput.click());
+            dropzone.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    photoInput.click();
+                }
+            });
+
+            // Replace & Remove actions
+            replacePhotoBtn.addEventListener('click', () => photoInput.click());
+            removePhotoBtn.addEventListener('click', () => {
+                photoInput.value = '';
+                photoPreview.src = '';
+                previewContainer.classList.add('hidden');
+                photoActions.classList.add('hidden');
+                photoError.classList.add('hidden');
+                dropzone.classList.remove('hidden');
+            });
+
+            // File input change
+            photoInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleImageFile(e.target.files[0]);
+                }
+            });
+
+            // Drag and drop support for desktop convenience
+            ['dragenter', 'dragover'].forEach((eventName) => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.add('border-lavender-borderFocus', 'bg-lavender-input');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach((eventName) => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.remove('border-lavender-borderFocus', 'bg-lavender-input');
+                });
+            });
+
+            dropzone.addEventListener('drop', (e) => {
+                const files = e.dataTransfer?.files;
+                if (files && files[0]) {
+                    handleImageFile(files[0]);
+                }
+            });
+
+            // --- 2. Strict 500-Character Limit & Live Counters ---
+            const textFields = [
+                {
+                    textarea: document.getElementById('appearance-input'),
+                    counter: document.getElementById('appearance-counter')
+                },
+                {
+                    textarea: document.getElementById('personality-input'),
+                    counter: document.getElementById('personality-counter')
+                },
+                {
+                    textarea: document.getElementById('other-input'),
+                    counter: document.getElementById('other-counter')
+                }
+            ];
+
+            function enforceLimitAndUpdateCounter(textarea, counter) {
+                // Strictly enforce 500 character cap even on programmatic/pasted inputs
+                if (textarea.value.length > MAX_CHARS) {
+                    textarea.value = textarea.value.slice(0, MAX_CHARS);
+                }
+                const currentLength = textarea.value.length;
+                counter.textContent = `${currentLength}/${MAX_CHARS}`;
+
+                // Highlight counter subtly when limit is reached
+                if (currentLength >= MAX_CHARS) {
+                    counter.classList.remove('text-lavender-muted');
+                    counter.classList.add('text-amber-300');
+                } else {
+                    counter.classList.remove('text-amber-300');
+                    counter.classList.add('text-lavender-muted');
+                }
+            }
+
+            textFields.forEach(({ textarea, counter }) => {
+                // Initialize counter on load
+                enforceLimitAndUpdateCounter(textarea, counter);
+
+                // Update live on input
+                textarea.addEventListener('input', () => {
+                    enforceLimitAndUpdateCounter(textarea, counter);
+                });
+            });
+
+            // --- 3. Combined Copy All Feature ---
+            const copyAllBtn = document.getElementById('copy-all-btn');
+            const copyFeedback = document.getElementById('copy-feedback');
+            const copyFeedbackText = document.getElementById('copy-feedback-text');
+            let feedbackTimeout = null;
+
+            function showCopyConfirmation(message = 'Copied to clipboard!') {
+                copyFeedbackText.textContent = message;
+                copyFeedback.classList.remove('opacity-0');
+                copyFeedback.classList.add('opacity-100');
+
+                if (feedbackTimeout) {
+                    clearTimeout(feedbackTimeout);
+                }
+                feedbackTimeout = setTimeout(() => {
+                    copyFeedback.classList.remove('opacity-100');
+                    copyFeedback.classList.add('opacity-0');
+                }, 2400);
+            }
+
+            // Fallback copy method for sandboxed iframes where navigator.clipboard may be restricted
+            function fallbackCopyText(text) {
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = text;
+                tempTextarea.setAttribute('readonly', '');
+                tempTextarea.style.position = 'fixed';
+                tempTextarea.style.top = '-9999px';
+                tempTextarea.style.left = '-9999px';
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                tempTextarea.setSelectionRange(0, tempTextarea.value.length);
+
+                let success = false;
+                try {
+                    success = document.execCommand('copy');
+                } catch (err) {
+                    success = false;
+                }
+                document.body.removeChild(tempTextarea);
+                return success;
+            }
+
+            copyAllBtn.addEventListener('click', async () => {
+                const appearanceText = document.getElementById('appearance-input').value;
+                const personalityText = document.getElementById('personality-input').value;
+                const otherText = document.getElementById('other-input').value;
+
+                // Exact plain-text format preserving all line breaks and paragraph spacing
+                const combinedText = [
+                    'Appearance:',
+                    appearanceText,
+                    'Personality:',
+                    personalityText,
+                    'Other Information:',
+                    otherText
+                ].join('\n');
+
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(combinedText);
+                        showCopyConfirmation('Copied to clipboard!');
+                    } else {
+                        const copied = fallbackCopyText(combinedText);
+                        if (copied) {
+                            showCopyConfirmation('Copied to clipboard!');
+                        }
+                    }
+                } catch (err) {
+                    // Fallback if Clipboard API is blocked by iframe permissions policy
+                    const copied = fallbackCopyText(combinedText);
+                    if (copied) {
+                        showCopyConfirmation('Copied to clipboard!');
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
