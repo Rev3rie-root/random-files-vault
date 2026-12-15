@@ -134,11 +134,11 @@ function generateGradient(settings) {
         3, Math.min(32, Number(settings.shade_count) || 7)
     );
 
-    const dark = Math.max(
+    let dark = Math.max(
         0, Number(settings.dark_range) || 0
     ) / 100;
 
-    const light = Math.max(
+    let light = Math.max(
         0, Number(settings.light_range) || 0
     ) / 100;
 
@@ -146,24 +146,38 @@ function generateGradient(settings) {
         hexToRgb(settings.starting_color)
     );
 
-    const middle = Math.floor(count / 2);
+    // How much room is left before hitting black or white
+    const roomDark = Math.max(0, base.L);
+    const roomLight = Math.max(0, 1 - base.L);
+
+    // If one side runs out of room, give the extra to the other side
+    if (light > roomLight) {
+        dark += light - roomLight;
+        light = roomLight;
+    }
+    if (dark > roomDark) {
+        light += dark - roomDark;
+        dark = roomDark;
+    }
+
+    // Place the original color based on how much dark vs light there is
+    const total = dark + light;
+    const middle = total === 0
+        ? Math.floor(count / 2)
+        : Math.round((count - 1) * dark / total);
 
     return Array.from({ length: count }, (_, i) => {
         let offset;
 
         if (i <= middle) {
-            const progress = i / middle;
-            offset = -dark * (1 - progress);
+            offset = middle === 0
+                ? 0
+                : -dark * (1 - i / middle);
         } else {
-            const progress = (i - middle) /
-                (count - 1 - middle);
-
-            offset = light * progress;
+            offset = light * (i - middle) / (count - 1 - middle);
         }
 
-        const L = Math.max(
-            0, Math.min(1, base.L + offset)
-        );
+        const L = Math.max(0, Math.min(1, base.L + offset));
 
         return oklabToHex(L, base.a, base.b);
     });
