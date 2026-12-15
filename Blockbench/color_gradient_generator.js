@@ -25,6 +25,7 @@ function hexToRgb(hex) {
 // Convert sRGB values into linear RGB
 function toLinear(value) {
     value /= 255;
+
     return value <= 0.04045
         ? value / 12.92
         : Math.pow((value + 0.055) / 1.055, 2.4);
@@ -128,8 +129,9 @@ function oklabToHex(L, a, b) {
     }).join("").toUpperCase();
 }
 
-// Generate darker and lighter shades
+// Generate cool shadows and warm highlights
 function generateGradient(settings) {
+
     const count = Math.max(
         3, Math.min(32, Number(settings.shade_count) || 7)
     );
@@ -142,44 +144,96 @@ function generateGradient(settings) {
         0, Number(settings.light_range) || 0
     ) / 100;
 
-    const base = rgbToOKLab(
-        hexToRgb(settings.starting_color)
-    );
+    // Temperature strength
+    const temperature = Math.max(
+        0,
+        Math.min(
+            20,
+            Number(settings.temperature_range ?? 8)
+        )
+    ) / 100;
 
-    // How much room is left before hitting black or white
+    const originalRgb = hexToRgb(settings.starting_color);
+
+    const base = rgbToOKLab(originalRgb);
+
+    // Preserve the original HEX color
+    const originalHex = "#" + originalRgb.map(value =>
+        value.toString(16).padStart(2, "0")
+    ).join("").toUpperCase();
+
+    // Available lightness
     const roomDark = Math.max(0, base.L);
     const roomLight = Math.max(0, 1 - base.L);
 
-    // If one side runs out of room, give the extra to the other side
+    // Redistribute unavailable lightness
     if (light > roomLight) {
         dark += light - roomLight;
         light = roomLight;
     }
+
     if (dark > roomDark) {
         light += dark - roomDark;
         dark = roomDark;
     }
 
-    // Place the original color based on how much dark vs light there is
+    // Position the original color
     const total = dark + light;
+
     const middle = total === 0
         ? Math.floor(count / 2)
         : Math.round((count - 1) * dark / total);
 
     return Array.from({ length: count }, (_, i) => {
-        let offset;
 
-        if (i <= middle) {
-            offset = middle === 0
-                ? 0
-                : -dark * (1 - i / middle);
-        } else {
-            offset = light * (i - middle) / (count - 1 - middle);
+        let offset = 0;
+        let temperatureAmount = 0;
+        let temperatureDirection = 0;
+
+        // COOL SHADOWS
+        if (i < middle) {
+
+            temperatureAmount = (middle - i) /
+                Math.max(1, middle);
+
+            offset = -dark * temperatureAmount;
+
+            temperatureDirection = -1;
         }
 
-        const L = Math.max(0, Math.min(1, base.L + offset));
+        // WARM HIGHLIGHTS
+        else if (i > middle) {
 
-        return oklabToHex(L, base.a, base.b);
+            temperatureAmount = (i - middle) /
+                Math.max(1, count - 1 - middle);
+
+            offset = light * temperatureAmount;
+
+            temperatureDirection = 1;
+        }
+
+        // Preserve original color exactly
+        else {
+            return originalHex;
+        }
+
+        // Adjust brightness
+        const L = Math.max(
+            0, Math.min(1, base.L + offset)
+        );
+
+        // Adjust temperature
+        // Cool: shift toward blue and green
+        // Warm: shift toward yellow and red
+        const a = base.a +
+            temperature * temperatureAmount *
+            temperatureDirection * 0.18;
+
+        const b = base.b +
+            temperature * temperatureAmount *
+            temperatureDirection;
+
+        return oklabToHex(L, a, b);
     });
 }
 
@@ -213,9 +267,9 @@ function updateGradientPreview(settings) {
 Plugin.register("color_gradient_generator", {
     title: "Color Gradient Generator",
     author: "Quincy",
-    description: "Generate balanced darker and lighter color shades.",
+    description: "Generate color gradients with cool shadows and warm highlights.",
     icon: "palette",
-    version: "1.1.1",
+    version: "1.2.0",
     min_version: "4.8.0",
     variant: "both",
 
@@ -252,19 +306,28 @@ Plugin.register("color_gradient_generator", {
                 },
 
                 light_range: {
-				    label: "Light Range",
-				    type: "range",
-				    value: 15,
-				    min: 1,
-				    max: 40,
-				    step: 1
-				},
-				
-				replace_palette: {
-				    label: "Replace Existing Palette",
-				    type: "checkbox",
-				    value: false
-				}
+                    label: "Light Range",
+                    type: "range",
+                    value: 15,
+                    min: 1,
+                    max: 40,
+                    step: 1
+                },
+
+                temperature_range: {
+                    label: "Temperature Strength",
+                    type: "range",
+                    value: 8,
+                    min: 0,
+                    max: 20,
+                    step: 1
+                },
+
+                replace_palette: {
+                    label: "Replace Existing Palette",
+                    type: "checkbox",
+                    value: false
+                }
             },
 
             lines: [
@@ -293,9 +356,9 @@ Plugin.register("color_gradient_generator", {
                         font-size: 11px;
                         opacity: 0.7;
                     ">
-                        <span>Darker</span>
+                        <span>Cool Shadows</span>
                         <span>Original</span>
-                        <span>Lighter</span>
+                        <span>Warm Light</span>
                     </div>
                 </div>
                 `
@@ -315,112 +378,112 @@ Plugin.register("color_gradient_generator", {
                 );
             },
 
-            
-			onConfirm(formResult) {
-			    lastSettings = formResult;
-			
-			    // Make sure Blockbench's palette is available
-			    if (
-			        typeof ColorPanel === "undefined" ||
-			        !ColorPanel.palette
-			    ) {
-			        Blockbench.showQuickMessage(
-			            "Could not access the color palette."
-			        );
-			        return;
-			    }
-			
-			    // Generate the gradient using current settings
-			    const colors = generateGradient(formResult);
-			
-			    // REPLACE EXISTING PALETTE
-			    if (formResult.replace_palette) {
-			
-			        gradient_dialog.hide();
-			
-			        Blockbench.showMessageBox({
-			            title: "Replace Existing Palette?",
-			            message:
-			                "This will remove all colors currently in your palette and replace them with " +
-			                colors.length +
-			                " generated colors. This cannot be undone by this plugin.",
-			
-			            icon: "warning",
-			            buttons: ["Cancel", "Replace Palette"],
-			            cancelIndex: 0,
-			            confirmIndex: 1
-			        }, (button) => {
-			
-			            // Only continue when Replace Palette is clicked
-			            if (button !== 1) return;
-			
-			            ColorPanel.palette.purge();
-			            ColorPanel.palette.push(...colors);
-			
-			            ColorPanel.saveLocalStorages();
-			
-			            Blockbench.showQuickMessage(
-			                colors.length +
-			                " colors replaced your palette!"
-			            );
-			
-			            console.log("Replaced palette:", colors);
-			        });
-			
-			        return;
-			    }
-			
-			    // ADD TO EXISTING PALETTE
-			    const originalCount = ColorPanel.palette.length;
-			
-			    colors.forEach(color => {
-			        ColorPanel.palette.safePush(color.toLowerCase());
-			    });
-			
-			    ColorPanel.saveLocalStorages();
-			
-			    const addedCount =
-			        ColorPanel.palette.length - originalCount;
-			
-			    gradient_dialog.hide();
-			
-			    Blockbench.showQuickMessage(
-			        addedCount +
-			        (addedCount === 1
-			            ? " color added to palette!"
-			            : " colors added to palette!")
-			    );
-			
-			    console.log("Generated gradient:", colors);
-			}
+            onConfirm(formResult) {
+                lastSettings = formResult;
+
+                // Make sure Blockbench's palette is available
+                if (
+                    typeof ColorPanel === "undefined" ||
+                    !ColorPanel.palette
+                ) {
+                    Blockbench.showQuickMessage(
+                        "Could not access the color palette."
+                    );
+                    return;
+                }
+
+                // Generate colors
+                const colors = generateGradient(formResult);
+
+                // REPLACE EXISTING PALETTE
+                if (formResult.replace_palette) {
+
+                    gradient_dialog.hide();
+
+                    Blockbench.showMessageBox({
+                        title: "Replace Existing Palette?",
+                        message:
+                            "This will remove all colors currently in your palette and replace them with " +
+                            colors.length +
+                            " generated colors. This cannot be undone by this plugin.",
+
+                        icon: "warning",
+                        buttons: ["Cancel", "Replace Palette"],
+                        cancelIndex: 0,
+                        confirmIndex: 1
+
+                    }, (button) => {
+
+                        // Only continue when Replace Palette is clicked
+                        if (button !== 1) return;
+
+                        ColorPanel.palette.purge();
+                        ColorPanel.palette.push(...colors);
+
+                        ColorPanel.saveLocalStorages();
+
+                        Blockbench.showQuickMessage(
+                            colors.length +
+                            " colors replaced your palette!"
+                        );
+
+                        console.log("Replaced palette:", colors);
+                    });
+
+                    return;
+                }
+
+                // ADD TO EXISTING PALETTE
+                const originalCount = ColorPanel.palette.length;
+
+                colors.forEach(color => {
+                    ColorPanel.palette.safePush(color.toLowerCase());
+                });
+
+                ColorPanel.saveLocalStorages();
+
+                const addedCount =
+                    ColorPanel.palette.length - originalCount;
+
+                gradient_dialog.hide();
+
+                Blockbench.showQuickMessage(
+                    addedCount +
+                    (addedCount === 1
+                        ? " color added to palette!"
+                        : " colors added to palette!")
+                );
+
+                console.log("Generated gradient:", colors);
+            }
         });
 
         gradient_action = new Action(
             "color_gradient_generator_open",
             {
                 name: "Color Gradient Generator",
-                description: "Generate a gradient from one color.",
+                description: "Generate cool shadows and warm highlights from one color.",
                 icon: "palette",
 
-				click() {
-				    let activeColor = "#3979C5";
-				
-				    // Read Blockbench's main selected color
-				    if (
-				        typeof ColorPanel !== "undefined" &&
-				        typeof ColorPanel.get === "function"
-				    ) {
-				        activeColor = ColorPanel.get(false);
-				    }
-				
-				    // Open the dialog FIRST so its form is initialized
-				    gradient_dialog.show();
-				
-				    // Now update the starting color
-				    gradient_dialog.setFormValues({
-				        starting_color: activeColor
-				    });
-				}
+                click() {
+                    let activeColor = "#3979C5";
+
+                    // Read Blockbench's main selected color
+                    if (
+                        typeof ColorPanel !== "undefined" &&
+                        typeof ColorPanel.get === "function"
+                    ) {
+                        activeColor = ColorPanel.get(false);
+                    }
+
+                    // Open dialog
+                    gradient_dialog.show();
+
+                    // Set starting color
+                    gradient_dialog.setFormValues({
+                        starting_color: activeColor
+                    });
+                }
             }
         );
 
